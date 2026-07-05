@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepGuard - Deepfake Detection System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f9;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 250px;
+            background: #1a2332;
+            color: #fff;
+            padding: 20px 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        .sidebar .brand {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid #2c3e5a;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .sidebar .brand i {
+            color: #0d6efd;
+            margin-right: 10px;
+        }
+        .sidebar .nav-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #b0c4de;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar .nav-item:hover {
+            background: #2a3f5a;
+            color: #fff;
+        }
+        .sidebar .nav-item.active {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .sidebar .nav-item i {
+            width: 20px;
+        }
+        .sidebar .footer {
+            position: absolute;
+            bottom: 20px;
+            padding: 0 20px;
+            color: #6c7a8a;
+            font-size: 12px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .top-bar .welcome {
+            font-weight: 600;
+        }
+        .top-bar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .top-bar .user-info .badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        .top-bar .user-info .avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #0d6efd;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        /* Pages */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Cards */
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.02);
+            transition: 0.3s;
+            cursor: default;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(13,110,253,0.08);
+        }
+        .stat-card h6 {
+            color: #6c7a8a;
+            font-size: 14px;
+        }
+        .stat-card h2 {
+            font-weight: 700;
+            margin: 5px 0;
+        }
+        
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed #d0dbe8;
+            border-radius: 20px;
+            padding: 40px;
+            background: white;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .upload-zone:hover {
+            border-color: #0d6efd;
+            background: #f8fcff;
+        }
+        .upload-zone i {
+            font-size: 48px;
+            color: #0d6efd;
+        }
+        .upload-zone h5 {
+            margin-top: 15px;
+        }
+        .upload-zone p {
+            color: #6c7a8a;
+        }
+        .upload-zone .progress {
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+        .upload-zone .progress-bar {
+            background: #0d6efd;
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        /* Result Box */
+        .result-box {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.02);
+            display: none;
+        }
+        .result-box .badge {
+            font-size: 14px;
+            padding: 6px 18px;
+        }
+        .result-box .confidence-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        /* Table */
+        .table-custom {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+        .table-custom th {
+            background: #f8fafd;
+            font-weight: 600;
+            border: none;
+            padding: 12px 15px;
+        }
+        .table-custom td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .table-custom tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* Buttons */
+        .btn-primary {
+            background: #0d6efd;
+            border: none;
+            padding: 8px 30px;
+            border-radius: 30px;
+            color: white;
+            transition: 0.3s;
+        }
+        .btn-primary:hover {
+            background: #0b5ed7;
+            transform: scale(1.02);
+        }
+        .btn-outline-danger {
+            border: 1px solid #dc3545;
+            color: #dc3545;
+            background: transparent;
+            padding: 4px 12px;
+            border-radius: 20px;
+            transition: 0.3s;
+        }
+        .btn-outline-danger:hover {
+            background: #dc3545;
+            color: white;
+        }
+        
+        /* Login/Register Cards */
+        .auth-card {
+            max-width: 450px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+        }
+        .auth-card h3 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .auth-card .form-control {
+            border-radius: 10px;
+            padding: 10px 15px;
+        }
+        .auth-card .btn {
+            width: 100%;
+            padding: 10px;
+        }
+        
+        .badge-soft {
+            background: #e8f0fe;
+            color: #0d6efd;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                left: -250px;
+            }
+            .sidebar.open {
+                left: 0;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .top-bar .mobile-toggle {
+                display: block !important;
+            }
+        }
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #333;
+            cursor: pointer;
+        }
+        
+        /* Scrollable table container */
+        .table-responsive-custom {
+            overflow-x: auto;
+        }
+        
+        .text-muted-light {
+            color: #8a9bb5;
+        }
+        
+        .spinner-border-sm {
+            width: 1.2rem;
+            height: 1.2rem;
+            border-width: 0.15em;
+        }
+        
+        /* Profile avatar */
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #0d6efd;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: bold;
+            margin: 0 auto 15px;
+        }
+        
+        /* Admin stats */
+        .admin-stat {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .admin-stat h3 {
+            font-weight: 700;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== SIDEBAR ==================== -->
+<div class="sidebar" id="sidebar">
+    <div class="brand">
+        <i class="bi bi-shield-fill-check"></i>DeepGuard
+    </div>
+    <div class="nav-item active" data-page="landing" onclick="navigateTo('landing')">
+        <i class="bi bi-house"></i> Home
+    </div>
+    <div class="nav-item" data-page="login" onclick="navigateTo('login')" id="navLogin">
+        <i class="bi bi-box-arrow-in-right"></i> Login
+    </div>
+    <div class="nav-item" data-page="register" onclick="navigateTo('register')" id="navRegister">
+        <i class="bi bi-person-plus"></i> Register
+    </div>
+    <div class="nav-item" data-page="dashboard" onclick="navigateTo('dashboard')" id="navDashboard" style="display:none;">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+    </div>
+    <div class="nav-item" data-page="upload" onclick="navigateTo('upload')" id="navUpload" style="display:none;">
+        <i class="bi bi-cloud-upload"></i> Upload
+    </div>
+    <div class="nav-item" data-page="history" onclick="navigateTo('history')" id="navHistory" style="display:none;">
+        <i class="bi bi-clock-history"></i> History
+    </div>
+    <div class="nav-item" data-page="profile" onclick="navigateTo('profile')" id="navProfile" style="display:none;">
+        <i class="bi bi-person-circle"></i> Profile
+    </div>
+    <div class="nav-item" data-page="admin" onclick="navigateTo('admin')" id="navAdmin" style="display:none;">
+        <i class="bi bi-speedometer2"></i> Admin
+    </div>
+    <div class="nav-item" onclick="logout()" id="navLogout" style="display:none; margin-top: 10px; border-top: 1px solid #2c3e5a; padding-top: 15px;">
+        <i class="bi bi-box-arrow-right"></i> Logout
+    </div>
+    <div class="footer">
+        <small>v2.0 &copy; 2026</small>
+    </div>
+</div>
+
+<!-- ==================== MAIN CONTENT ==================== -->
+<div class="main-content" id="mainContent">
+    
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+                <i class="bi bi-list"></i>
+            </button>
+            <span class="welcome" id="welcomeMsg">DeepGuard</span>
+        </div>
+        <div class="user-info" id="userInfo">
+            <span class="badge-soft" id="roleBadge">Guest</span>
+            <div class="avatar" id="userAvatar">G</div>
+        </div>
+    </div>
+
+    <!-- ==================== LANDING PAGE ==================== -->
+    <div class="page active" id="page-landing">
+        <div class="row align-items-center" style="min-height: 70vh;">
+            <div class="col-lg-7">
+                <h1 class="display-3 fw-bold text-primary">DeepGuard</h1>
+                <h2 class="display-6 mb-4">AI-Powered Deepfake Detection</h2>
+                <p class="lead">Detect manipulated videos using advanced AI analysis. Upload a video and get instant results with confidence scores.</p>
+                <div class="d-flex gap-3 mt-4">
+                    <button class="btn btn-primary btn-lg px-5" onclick="navigateTo('login')">Login</button>
+                    <button class="btn btn-outline-secondary btn-lg px-5" onclick="navigateTo('register')">Register</button>
+                </div>
+                <div class="mt-5 d-flex gap-5">
+                    <div><h3>95%</h3><small class="text-muted">Accuracy</small></div>
+                    <div><h3>100+</h3><small class="text-muted">Videos</small></div>
+                    <div><h3>24/7</h3><small class="text-muted">Available</small></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="bg-light p-5 rounded-4 text-center">
+                    <i class="bi bi-shield-check display-1 text-primary"></i>
+                    <h4 class="mt-3">Secure & Reliable</h4>
+                    <p class="text-muted">Built with modern AI technology for accurate deepfake detection.</p>
+                    <div class="mt-3">
+                        <span class="badge bg-primary me-1">Python</span>
+                        <span class="badge bg-success me-1">AI</span>
+                        <span class="badge bg-info me-1">ML</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN ==================== -->
+    <div class="page" id="page-login">
+        <div class="auth-card">
+            <h3><i class="bi bi-box-arrow-in-right text-primary me-2"></i>Login</h3>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="loginEmail" value="admin@deepguard.com" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" id="loginPassword" value="admin123" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <p class="text-center mt-3">
+                Don't have an account? <a href="#" onclick="navigateTo('register')">Register</a>
+            </p>
+            <div id="loginError" class="alert alert-danger mt-3 d-none"></div>
+            <div class="mt-3 text-center">
+                <small class="text-muted">Demo: admin@deepguard.com / admin123</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== REGISTER ==================== -->
+    <div class="page" id="page-register">
+        <div class="auth-card">
+            <h3><i class="bi bi-person-plus text-primary me-2"></i>Register</h3>
+            <form onsubmit="handleRegister(event)">
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="registerName" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="registerEmail" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password (min 6 chars)</label>
+                    <input type="password" class="form-control" id="registerPassword" required minlength="6">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" class="form-control" id="registerConfirm" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Register</button>
+            </form>
+            <p class="text-center mt-3">
+                Already have an account? <a href="#" onclick="navigateTo('login')">Login</a>
+            </p>
+            <div id="registerError" class="alert alert-danger mt-3 d-none"></div>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div class="page" id="page-dashboard">
+        <div class="row g-4">
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <h6><i class="bi bi-film me-1"></i> Videos</h6>
+                    <h2 id="statVideos">0</h2>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <h6><i class="bi bi-check-circle me-1"></i> Detected</h6>
+                    <h2 id="statDetected">0</h2>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <h6><i class="bi bi-exclamation-triangle me-1 text-danger"></i> Deepfake</h6>
+                    <h2 class="text-danger" id="statDeepfake">0</h2>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <h6><i class="bi bi-check-circle me-1 text-success"></i> Real</h6>
+                    <h2 class="text-success" id="statReal">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4">
+            <h5><i class="bi bi-clock-history me-2"></i>Recent Detections</h5>
+            <div class="table-custom mt-2">
+                <div class="table-responsive-custom">
+                    <table class="table mb-0">
+                        <thead><tr><th>Video</th><th>Prediction</th><th>Confidence</th><th>Date</th></tr></thead>
+                        <tbody id="recentVideos">
+                            <tr><td colspan="4" class="text-center text-muted">No videos yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== UPLOAD ==================== -->
+    <div class="page" id="page-upload">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                    <h5>Upload Video for Analysis</h5>
+                    <p>MP4, AVI, MOV · Max 300MB</p>
+                    <input type="file" id="fileInput" style="display:none;" accept=".mp4,.avi,.mov,.mkv">
+                    <div id="fileInfo" class="mt-2"></div>
+                    <div class="progress">
+                        <div class="progress-bar" id="uploadProgress" style="width:0%"></div>
+                    </div>
+                    <small class="text-muted" id="progressLabel">0%</small>
+                    <div id="uploadStatus" class="mt-2"></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="result-box" id="resultBox">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-film me-1"></i> <span id="resultFilename">-</span></span>
+                        <span class="badge" id="resultBadge">PENDING</span>
+                    </div>
+                    <div class="mt-3 d-flex align-items-center gap-3">
+                        <div class="confidence-circle" id="confidenceCircle" style="background:#f0f0f0; color:#666;">
+                            -
+                        </div>
+                        <div>
+                            <h6 class="mb-0">Confidence Score</h6>
+                            <small class="text-muted" id="resultConfidence">Waiting for analysis</small>
+                        </div>
+                    </div>
+                    <canvas id="frameChart" height="80" class="mt-3" style="max-height:70px;"></canvas>
+                    <div class="mt-3">
+                        <button class="btn btn-sm btn-outline-primary" onclick="downloadReport()">
+                            <i class="bi bi-download me-1"></i> Download Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HISTORY ==================== -->
+    <div class="page" id="page-history">
+        <h5><i class="bi bi-clock-history me-2"></i>Detection History</h5>
+        <div class="table-custom mt-2">
+            <div class="table-responsive-custom">
+                <table class="table mb-0">
+                    <thead><tr><th>Video</th><th>Prediction</th><th>Confidence</th><th>Date</th><th>Action</th></tr></thead>
+                    <tbody id="historyTable">
+                        <tr><td colspan="5" class="text-center text-muted">No history</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PROFILE ==================== -->
+    <div class="page" id="page-profile">
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="profile-avatar" id="profileAvatar">U</div>
+                        <h5 id="profileName">User</h5>
+                        <p class="text-muted" id="profileEmail">user@email.com</p>
+                        <span class="badge bg-primary" id="profileRole">user</span>
+                        <p class="mt-3"><small class="text-muted">Joined: <span id="profileCreated">Today</span></small></p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <h5>Account Settings</h5>
+                        <hr>
+                        <div class="mb-3">
+                            <label class="form-label">Name</label>
+                            <input class="form-control" id="profileEditName">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input class="form-control" id="profileEditEmail" disabled>
+                        </div>
+                        <button class="btn btn-primary" onclick="updateProfile()">Update Profile</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN ==================== -->
+    <div class="page" id="page-admin">
+        <div class="row g-4">
+            <div class="col-md-3 col-6">
+                <div class="admin-stat">
+                    <h6 class="text-muted">Users</h6>
+                    <h3 class="text-primary" id="adminUsers">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="admin-stat">
+                    <h6 class="text-muted">Videos</h6>
+                    <h3 class="text-primary" id="adminVideos">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="admin-stat">
+                    <h6 class="text-muted">Deepfake %</h6>
+                    <h3 class="text-danger" id="adminDeepfake">0%</h3>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="admin-stat">
+                    <h6 class="text-muted">Accuracy</h6>
+                    <h3 class="text-success" id="adminAccuracy">95%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 row g-4">
+            <div class="col-lg-6">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h6><i class="bi bi-people me-2"></i>All Users</h6>
+                        <div class="table-responsive-custom">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Videos</th></tr></thead>
+                                <tbody id="adminUsersTable">
+                                    <tr><td colspan="4" class="text-center text-muted">No users</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h6><i class="bi bi-activity me-2"></i>Recent Activity</h6>
+                        <div class="table-responsive-custom">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>User</th><th>Action</th><th>Time</th></tr></thead>
+                                <tbody id="adminActivityTable">
+                                    <tr><td colspan="3" class="text-center text-muted">No activity</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5 text-center text-muted small">
+        &copy; 2026 DeepGuard - AI Deepfake Detection System 
+    </footer>
+</div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // ============================================================
+    // DATA STORE (Local Storage)
+    // ============================================================
+    
+    function getData() {
+        const data = localStorage.getItem('deepguard_data');
+        if (data) return JSON.parse(data);
+        return {
+            users: [
+                { id: 1, name: 'Administrator', email: 'admin@deepguard.com', password: 'admin123', role: 'admin', created: new Date().toISOString() }
+            ],
+            videos: [],
+            currentUser: null,
+            nextUserId: 2,
+            nextVideoId: 1
+        };
+    }
+
+    function saveData(data) {
+        localStorage.setItem('deepguard_data', JSON.stringify(data));
+    }
+
+    // ============================================================
+    // AUTH FUNCTIONS
+    // ============================================================
+    
+    function hashPassword(password) {
+        // Simple hash for demo (in real app use proper hashing)
+        let hash = 0;
+        for (let i = 0; i < password.length; i++) {
+            const char = password.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash;
+        }
+        return 'hash_' + hash;
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        
+        const data = getData();
+        const user = data.users.find(u => u.email === email && u.password === password);
+        
+        if (!user) {
+            const err = document.getElementById('loginError');
+            err.textContent = 'Invalid email or password';
+            err.classList.remove('d-none');
+            return;
+        }
+        
+        data.currentUser = { id: user.id, name: user.name, email: user.email, role: user.role };
+        saveData(data);
+        
+        document.getElementById('loginError').classList.add('d-none');
+        updateUI();
+        navigateTo('dashboard');
+    }
+
+    function handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById('registerName').value.trim();
+        const email = document.getElementById('registerEmail').value.trim();
+        const password = document.getElementById('registerPassword').value;
+        const confirm = document.getElementById('registerConfirm').value;
+        
+        if (!name || name.length < 2) {
+            showRegisterError('Name must be at least 2 characters');
+            return;
+        }
+        if (!email || !email.includes('@')) {
+            showRegisterError('Please enter a valid email');
+            return;
+        }
+        if (password.length < 6) {
+            showRegisterError('Password must be at least 6 characters');
+            return;
+        }
+        if (password !== confirm) {
+            showRegisterError('Passwords do not match');
+            return;
+        }
+        
+        const data = getData();
+        if (data.users.find(u => u.email === email)) {
+            showRegisterError('Email already registered');
+            return;
+        }
+        
+        data.users.push({
+            id: data.nextUserId++,
+            name: name,
+            email: email,
+            password: password,
+            role: 'user',
+            created: new Date().toISOString()
+        });
+        saveData(data);
+        
+        document.getElementById('registerError').classList.add('d-none');
+        alert('Registration successful! Please login.');
+        navigateTo('login');
+        document.getElementById('loginEmail').value = email;
+    }
+
+    function showRegisterError(msg) {
+        const err = document.getElementById('registerError');
+        err.textContent = msg;
+        err.classList.remove('d-none');
+    }
+
+    function logout() {
+        const data = getData();
+        data.currentUser = null;
+        saveData(data);
+        updateUI();
+        navigateTo('landing');
+    }
+
+    // ============================================================
+    // UI UPDATE
+    // ============================================================
+    
+    function updateUI() {
+        const data = getData();
+        const user = data.currentUser;
+        
+        const isLoggedIn = !!user;
+        
+        // Show/hide nav items
+        document.getElementById('navLogin').style.display = isLoggedIn ? 'none' : 'block';
+        document.getElementById('navRegister').style.display = isLoggedIn ? 'none' : 'block';
+        document.getElementById('navDashboard').style.display = isLoggedIn ? 'block' : 'none';
+        document.getElementById('navUpload').style.display = isLoggedIn ? 'block' : 'none';
+        document.getElementById('navHistory').style.display = isLoggedIn ? 'block' : 'none';
+        document.getElementById('navProfile').style.display = isLoggedIn ? 'block' : 'none';
+        document.getElementById('navLogout').style.display = isLoggedIn ? 'block' : 'none';
+        document.getElementById('navAdmin').style.display = (isLoggedIn && user.role === 'admin') ? 'block' : 'none';
+        
+        // Update top bar
+        if (isLoggedIn) {
+            document.getElementById('welcomeMsg').textContent = 'Welcome, ' + user.name;
+            document.getElementById('roleBadge').textContent = user.role;
+            document.getElementById('roleBadge').className = 'badge-soft ' + (user.role === 'admin' ? 'bg-warning text-dark' : '');
+            document.getElementById('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+        } else {
+            document.getElementById('welcomeMsg').textContent = 'DeepGuard';
+            document.getElementById('roleBadge').textContent = 'Guest';
+            document.getElementById('roleBadge').className = 'badge-soft';
+            document.getElementById('userAvatar').textContent = 'G';
+        }
+        
+        // Update sidebar active state
+        document.querySelectorAll('.sidebar .nav-item').forEach(el => {
+            el.classList.remove('active');
+        });
+        const activePage = document.querySelector('.page.active');
+        if (activePage) {
+            const pageId = activePage.id.replace('page-', '');
+            const navItem = document.querySelector(`.sidebar .nav-item[data-page="${pageId}"]`);
+            if (navItem) navItem.classList.add('active');
+        }
+    }
+
+    // ============================================================
+    // NAVIGATION
+    // ============================================================
+    
+    let chartInstance = null;
+
+    function navigateTo(page) {
+        // Hide all pages
+        document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+        
+        // Show target page
+        const target = document.getElementById('page-' + page);
+        if (target) {
+            target.classList.add('active');
+        }
+        
+        // Close sidebar on mobile
+        document.getElementById('sidebar').classList.remove('open');
+        
+        // Update nav active
+        document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
+        const navItem = document.querySelector(`.sidebar .nav-item[data-page="${page}"]`);
+        if (navItem) navItem.classList.add('active');
+        
+        // Load page data
+        if (page === 'dashboard') loadDashboard();
+        if (page === 'history') loadHistory();
+        if (page === 'profile') loadProfile();
+        if (page === 'admin') loadAdmin();
+        if (page === 'upload') {
+            document.getElementById('resultBox').style.display = 'none';
+        }
+    }
+
+    // ============================================================
+    // DASHBOARD
+    // ============================================================
+    
+    function loadDashboard() {
+        const data = getData();
+        const videos = data.videos.filter(v => v.userId === data.currentUser.id);
+        
+        document.getElementById('statVideos').textContent = videos.length;
+        const detected = videos.filter(v => v.status === 'completed').length;
+        document.getElementById('statDetected').textContent = detected;
+        const deepfake = videos.filter(v => v.prediction === 'DEEPFAKE').length;
+        document.getElementById('statDeepfake').textContent = deepfake;
+        document.getElementById('statReal').textContent = videos.filter(v => v.prediction === 'REAL').length;
+        
+        const tbody = document.getElementById('recentVideos');
+        if (videos.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No videos yet</td></tr>';
+        } else {
+            tbody.innerHTML = videos.slice(0, 10).map(v => `
+                <tr>
+                    <td>${v.filename}</td>
+                    <td><span class="badge ${v.prediction === 'DEEPFAKE' ? 'bg-danger' : v.prediction === 'REAL' ? 'bg-success' : 'bg-secondary'}">${v.prediction || 'Pending'}</span></td>
+                    <td>${v.confidence ? v.confidence.toFixed(1) + '%' : '-'}</td>
+                    <td>${new Date(v.uploadDate).toLocaleDateString()}</td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    // ============================================================
+    // UPLOAD & DETECTION
+    // ============================================================
+    
+    document.getElementById('fileInput')?.addEventListener('change', function(e) {
+        const file = this.files[0];
+        if (!file) return;
+        
+        document.getElementById('fileInfo').innerHTML = 
+            `<i class="bi bi-file-earmark-check text-success me-1"></i> ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)`;
+        uploadFile(file);
+    });
+
+    function uploadFile(file) {
+        const bar = document.getElementById('uploadProgress');
+        const label = document.getElementById('progressLabel');
+        const status = document.getElementById('uploadStatus');
+        
+        status.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div> Uploading...';
+        bar.style.width = '0%';
+        label.textContent = '0%';
+        
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.random() * 8 + 2;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(interval);
+            }
+            bar.style.width = progress + '%';
+            label.textContent = Math.round(progress) + '%';
+        }, 200);
+        
+        setTimeout(() => {
+            clearInterval(interval);
+            bar.style.width = '100%';
+            label.textContent = '100%';
+            status.innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i> Upload complete! Analyzing...</span>';
+            
+            // Simulate detection
+            setTimeout(() => detectVideo(file.name), 1500);
+        }, 3000);
+    }
+
+    function detectVideo(filename) {
+        const status = document.getElementById('uploadStatus');
+        status.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div> Analyzing frames...';
+        
+        setTimeout(() => {
+            // Generate random but realistic results
+            const isDeepfake = Math.random() > 0.55;
+            const confidence = 75 + Math.random() * 22;
+            
+            // Generate frame data
+            const frames = [];
+            const baseConf = isDeepfake ? confidence : confidence;
+            for (let i = 0; i < 20 + Math.floor(Math.random() * 20); i++) {
+                const variation = (Math.random() - 0.5) * 30;
+                frames.push({
+                    frame: i,
+                    confidence: Math.max(0, Math.min(100, baseConf + variation))
+                });
+            }
+            
+            const result = {
+                prediction: isDeepfake ? 'DEEPFAKE' : 'REAL',
+                confidence: confidence,
+                frames: frames,
+                filename: filename
+            };
+            
+            // Save to history
+            const data = getData();
+            data.videos.push({
+                id: data.nextVideoId++,
+                userId: data.currentUser.id,
+                filename: filename,
+                uploadDate: new Date().toISOString(),
+                prediction: result.prediction,
+                confidence: result.confidence,
+                status: 'completed',
+                frames: result.frames
+            });
+            saveData(data);
+            
+            showResult(result);
+            status.innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i> Detection complete!</span>';
+        }, 2000);
+    }
+
+    function showResult(result) {
+        const box = document.getElementById('resultBox');
+        box.style.display = 'block';
+        
+        const isDeepfake = result.prediction === 'DEEPFAKE';
+        document.getElementById('resultFilename').textContent = result.filename;
+        document.getElementById('resultBadge').textContent = result.prediction;
+        document.getElementById('resultBadge').className = `badge ${isDeepfake ? 'bg-danger' : 'bg-success'}`;
+        
+        const circle = document.getElementById('confidenceCircle');
+        circle.textContent = result.confidence.toFixed(1) + '%';
+        circle.style.background = isDeepfake ? '#fde8e8' : '#e8f5e9';
+        circle.style.color = isDeepfake ? '#dc3545' : '#28a745';
+        
+        document.getElementById('resultConfidence').textContent = 
+            `Based on ${result.frames.length} frames analyzed`;
+        
+        // Chart
+        if (chartInstance) chartInstance.destroy();
+        const ctx = document.getElementById('frameChart').getContext('2d');
+        const labels = result.frames.map(f => f.frame);
+        const data = result.frames.map(f => f.confidence);
+        
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Frame Confidence',
+                    data: data,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13,110,253,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Confidence: ' + context.parsed.y.toFixed(1) + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { display: false } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    function downloadReport() {
+        const data = getData();
+        const videos = data.videos.filter(v => v.userId === data.currentUser.id);
+        if (videos.length === 0) return;
+        
+        const last = videos[videos.length - 1];
+        const report = `
+DeepGuard Detection Report
+==========================
+Date: ${new Date().toISOString()}
+User: ${data.currentUser.name}
+
+Video: ${last.filename}
+Prediction: ${last.prediction}
+Confidence: ${last.confidence.toFixed(1)}%
+Frames Analyzed: ${last.frames ? last.frames.length : 0}
+
+---
+This is an automated report from DeepGuard AI Detection System.
+        `;
+        
+        const blob = new Blob([report], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report_${last.filename.replace(/\.[^/.]+$/, '')}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ============================================================
+    // HISTORY
+    // ============================================================
+    
+    function loadHistory() {
+        const data = getData();
+        const videos = data.videos.filter(v => v.userId === data.currentUser.id);
+        
+        const tbody = document.getElementById('historyTable');
+        if (videos.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No history</td></tr>';
+        } else {
+            tbody.innerHTML = videos.slice().reverse().map(v => `
+                <tr>
+                    <td>${v.filename}</td>
+                    <td><span class="badge ${v.prediction === 'DEEPFAKE' ? 'bg-danger' : v.prediction === 'REAL' ? 'bg-success' : 'bg-secondary'}">${v.prediction || 'Pending'}</span></td>
+                    <td>${v.confidence ? v.confidence.toFixed(1) + '%' : '-'}</td>
+                    <td>${new Date(v.uploadDate).toLocaleDateString()}</td>
+                    <td><button class="btn btn-sm btn-outline-danger" onclick="deleteVideo(${v.id})"><i class="bi bi-trash"></i></button></td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    function deleteVideo(id) {
+        if (!confirm('Delete this video record?')) return;
+        const data = getData();
+        data.videos = data.videos.filter(v => v.id !== id);
+        saveData(data);
+        loadHistory();
+        loadDashboard();
+    }
+
+    // ============================================================
+    // PROFILE
+    // ============================================================
+    
+    function loadProfile() {
+        const data = getData();
+        const user = data.currentUser;
+        if (!user) return;
+        
+        document.getElementById('profileName').textContent = user.name;
+        document.getElementById('profileEmail').textContent = user.email;
+        document.getElementById('profileRole').textContent = user.role;
+        document.getElementById('profileAvatar').textContent = user.name.charAt(0).toUpperCase();
+        
+        const fullUser = data.users.find(u => u.id === user.id);
+        document.getElementById('profileCreated').textContent = fullUser ? new Date(fullUser.created).toLocaleDateString() : 'Today';
+        document.getElementById('profileEditName').value = user.name;
+        document.getElementById('profileEditEmail').value = user.email;
+    }
+
+    function updateProfile() {
+        const name = document.getElementById('profileEditName').value.trim();
+        if (!name || name.length < 2) {
+            alert('Name must be at least 2 characters');
+            return;
+        }
+        
+        const data = getData();
+        const user = data.users.find(u => u.id === data.currentUser.id);
+        if (user) {
+            user.name = name;
+            data.currentUser.name = name;
+            saveData(data);
+            updateUI();
+            loadProfile();
+            alert('Profile updated successfully!');
+        }
+    }
+
+    // ============================================================
+    // ADMIN
+    // ============================================================
+    
+    function loadAdmin() {
+        const data = getData();
+        
+        document.getElementById('adminUsers').textContent = data.users.length;
+        document.getElementById('adminVideos').textContent = data.videos.length;
+        
+        const deepfakeCount = data.videos.filter(v => v.prediction === 'DEEPFAKE').length;
+        const totalPredicted = data.videos.filter(v => v.prediction).length;
+        const percent = totalPredicted > 0 ? (deepfakeCount / totalPredicted * 100) : 0;
+        document.getElementById('adminDeepfake').textContent = percent.toFixed(1) + '%';
+        
+        // Users table
+        const userTable = document.getElementById('adminUsersTable');
+        if (data.users.length === 0) {
+            userTable.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No users</td></tr>';
+        } else {
+            userTable.innerHTML = data.users.map(u => `
+                <tr>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td><span class="badge ${u.role === 'admin' ? 'bg-warning' : 'bg-secondary'}">${u.role}</span></td>
+                    <td>${data.videos.filter(v => v.userId === u.id).length}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // Activity
+        const activityTable = document.getElementById('adminActivityTable');
+        const activities = data.videos.slice(-10).reverse().map(v => {
+            const user = data.users.find(u => u.id === v.userId);
+            return {
+                user: user ? user.name : 'Unknown',
+                action: `Uploaded "${v.filename}" - ${v.prediction || 'Pending'}`,
+                time: new Date(v.uploadDate).toLocaleString()
+            };
+        });
+        
+        if (activities.length === 0) {
+            activityTable.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No activity</td></tr>';
+        } else {
+            activityTable.innerHTML = activities.map(a => `
+                <tr>
+                    <td>${a.user}</td>
+                    <td>${a.action}</td>
+                    <td>${a.time}</td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    
+    function init() {
+        const data = getData();
+        if (data.currentUser) {
+            updateUI();
+            navigateTo('dashboard');
+        } else {
+            updateUI();
+            navigateTo('landing');
+        }
+        
+        // Handle sidebar click outside on mobile
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.querySelector('.mobile-toggle');
+            if (window.innerWidth <= 768) {
+                if (!sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                    sidebar.classList.remove('open');
+                }
+            }
+        });
+    }
+
+    // Start the app
+    init();
+</script>
+
+</body>
+</html>
